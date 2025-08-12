@@ -1,26 +1,24 @@
-from django.shortcuts import render, HttpResponse
-import json
+from django.shortcuts import render
 import requests
 
-# Create your views here.
-
 def weather(request):
-    # This is a placeholder for the weather view logic
-    # You can replace this with actual weather data fetching and processing
-    if request.method =='POST':
-        city =request.post[city]
-        source="http://api.openweathermap.org/data/2.5/weather?q={}&units=imperial&appid=413842b33180e5a2df2465312f35df2f"
-        list_of_data = requests.get(source.format(city)).json()
+    data = {}
+    if request.method == 'POST':
+        city = request.POST.get('city', '').strip()
+        if city:
+            source = f"http://api.openweathermap.org/data/2.5/weather?q={city}&units=imperial&appid=413842b33180e5a2df2465312f35df2f"
+            response = requests.get(source).json()
 
-        data={
-            "country_code ":str(list_of_data['sys']['country']),
-            "coordinate":str(list_of_data['coord']['lon']) + ' ' + str(list_of_data['coord']['lat']),
-            "temp":round((list_of_data['main']['temp']-32)*5.0/9.0, 2),
-            "humidity":str(list_of_data['main']['humidity']),
-        }
-    else:
-        data = {
-            
-        }
+            if response.get("cod") != "404":
+                data = {
+                    "country_code": str(response['sys']['country']),
+                    "coordinate": f"{response['coord']['lon']} {response['coord']['lat']}",
+                    "temp": round((response['main']['temp'] - 32) * 5.0 / 9.0, 2),
+                    "humidity": str(response['main']['humidity']),
+                }
+            else:
+                data = {"error": "Ciudad no encontrada"}
+        else:
+            data = {"error": "Por favor ingresa una ciudad válida"}
 
     return render(request, 'weather.html', {'data': data})
